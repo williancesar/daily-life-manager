@@ -1,0 +1,33 @@
+Based on your analysis of the emails and calendar events, now create the prioritized tasks in Todoist.
+
+For each task you identified, use the CreateTaskAsync function with these parameters:
+- content: Clear, actionable task title (e.g., "Review Q4 budget proposal")
+- description: Brief context from the source (e.g., "From email by John - needs approval by Friday")
+- priority: 1-4 based on urgency (4=urgent, 3=high, 2=medium, 1=low)
+- dueDate: In YYYY-MM-DD format if there's a deadline, otherwise use "today" for urgent items
+- project: Leave as default unless specified
+
+Guidelines for task creation:
+1. Create only the most important 3-7 tasks for TODAY
+2. Combine related items into single tasks when appropriate
+3. Use clear, action-oriented titles
+4. Include relevant context in descriptions
+5. Set realistic due dates based on urgency
+6. Assign appropriate priorities
+
+Example good tasks:
+- Content: "Prepare presentation for 2pm client meeting"
+  Description: "Meeting with Acme Corp at 2pm - review latest product updates"
+  Priority: 4, DueDate: today
+
+- Content: "Review and respond to budget approval request"
+  Description: "From Sarah's email - Q4 budget needs approval by end of week"
+  Priority: 3, DueDate: {EndOfWeekDate}
+
+- Content: "Follow up with IT on laptop request"
+  Description: "Email sent on Monday, no response yet - escalate if needed"
+  Priority: 2, DueDate: today
+
+Now create the tasks using the CreateTaskAsync function. Create them one by one, and I will provide you with the results.
+
+After creating all tasks, provide a brief summary of what you created.

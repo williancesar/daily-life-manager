@@ -1,0 +1,122 @@
+version: '3.8'
+
+services:
+  # PostgreSQL with pgvector extension
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: dailylifemanager-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dailylifemanager}
+      POSTGRES_USER: ${POSTGRES_USER:-dailylifemanager}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_password_change_in_production}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docs/database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dailylifemanager}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dailylifemanager-network
+    restart: unless-stopped
+
+  # Redis for Hangfire and caching
+  redis:
+    image: redis:7-alpine
+    container_name: dailylifemanager-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dailylifemanager-network
+    restart: unless-stopped
+
+  # API Service
+  api:
+    build:
+      context: .
+      dockerfile: src/DailyLifeManager.Api/Dockerfile
+    container_name: dailylifemanager-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__PostgreSQL=${DATABASE_CONNECTION_STRING}
+      - ConnectionStrings__Redis=${REDIS_CONNECTION_STRING:-redis:6379}
+      - Anthropic__ApiKey=${ANTHROPIC_API_KEY}
+      - OpenAI__ApiKey=${OPENAI_API_KEY}
+      - OAuth__Google__ClientId=${GOOGLE_CLIENT_ID}
+      - OAuth__Google__ClientSecret=${GOOGLE_CLIENT_SECRET}
+      - OAuth__Google__RedirectUri=${GOOGLE_REDIRECT_URI:-http://localhost:5000/api/auth/google/callback}
+      - OAuth__Todoist__ClientId=${TODOIST_CLIENT_ID}
+      - OAuth__Todoist__ClientSecret=${TODOIST_CLIENT_SECRET}
+      - OAuth__Todoist__RedirectUri=${TODOIST_REDIRECT_URI:-http://localhost:5000/api/auth/todoist/callback}
+      - Encryption__Key=${ENCRYPTION_KEY}
+    ports:
+      - "${API_PORT:-5000}:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - dailylifemanager-network
+    restart: unless-stopped
+
+  # Scheduler Service (Hangfire Worker)
+  scheduler:
+    build:
+      context: .
+      dockerfile: src/DailyLifeManager.Scheduler/Dockerfile
+    container_name: dailylifemanager-scheduler
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__PostgreSQL=${DATABASE_CONNECTION_STRING}
+      - ConnectionStrings__Redis=${REDIS_CONNECTION_STRING:-redis:6379}
+      - Anthropic__ApiKey=${ANTHROPIC_API_KEY}
+      - OpenAI__ApiKey=${OPENAI_API_KEY}
+      - Hangfire__Redis__ConnectionString=${REDIS_CONNECTION_STRING:-redis:6379}
+      - Encryption__Key=${ENCRYPTION_KEY}
+      - Scheduler__SyncIntervalMinutes=${SCHEDULER_SYNC_INTERVAL:-5}
+    ports:
+      - "${SCHEDULER_PORT:-5001}:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - dailylifemanager-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  dailylifemanager-network:
+    driver: bridge

@@ -1,0 +1,340 @@
+using DailyLifeManager.Core.Entities;
+using DailyLifeManager.Infrastructure.Data;
+using DailyLifeManager.Scheduler.Configuration;
+using DailyLifeManager.Scheduler.Jobs;
+using DailyLifeManager.Scheduler.Services;
+using FluentAssertions;
+using Hangfire;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Moq;
+using System.Text.Json;
+using Xunit;
+
+namespace DailyLifeManager.Infrastructure.Tests.Services;
+
+/// <summary>
+/// Comprehensive tests for UserScheduleManager service.
+/// Tests schedule synchronization, cron expression generation, and job management.
+/// </summary>
+public sealed class UserScheduleManagerTests : IDisposable
+{
+    private readonly Mock<ILogger<UserScheduleManager>> _loggerMock;
+    private readonly Mock<IRecurringJobManager> _recurringJobManagerMock;
+    private readonly DailyLifeManagerDbContext _context;
+    private readonly IOptions<SchedulerOptions> _options;
+    private readonly UserScheduleManager _sut;
+
+    public UserScheduleManagerTests()
+    {
+        _loggerMock = new Mock<ILogger<UserScheduleManager>>();
+        _recurringJobManagerMock = new Mock<IRecurringJobManager>();
+
+        var options = new DbContextOptionsBuilder<DailyLifeManagerDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+
+        _context = new DailyLifeManagerDbContext(options);
+
+        _options = Options.Create(new SchedulerOptions
+        {
+            DefaultExecutionTime = "08:00",
+            Timezone = "America/New_York"
+        });
+
+        _sut = new UserScheduleManager(
+            _loggerMock.Object,
+            _recurringJobManagerMock.Object,
+            _context,
+            _options);
+    }
+
+    public void Dispose()
+    {
+        _context?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    #region SyncAllUserSchedulesAsync Tests
+
+    [Fact]
+    public async Task SyncAllUserSchedulesAsync_WithActiveUsers_CreatesSchedules()
+    {
+        // Arrange
+        await SeedTestUsers(enabledSummary: true, count: 3);
+
+        // Act
+        await _sut.SyncAllUserSchedulesAsync();
+
+        // Assert
+        _recurringJobManagerMock.Verify(
+            r => r.AddOrUpdate(
+                It.IsAny<string>(),
+                It.IsAny<Job>(),
+                It.IsAny<string>(),
+                It.IsAny<RecurringJobOptions>()),
+            Times.Exactly(3),
+            "should create schedules for all 3 active users");
+    }
+
+    [Fact]
+    public async Task SyncAllUserSchedulesAsync_WithInactiveUsers_SkipsScheduling()
+    {
+        // Arrange
+        await SeedTestUsers(enabledSummary: true, count: 2, isActive: false);
+
+        // Act
+        await _sut.SyncAllUserSchedulesAsync();
+
+        // Assert
+        _recurringJobManagerMock.Verify(
+            r => r.AddOrUpdate(
+                It.IsAny<string>(),
+                It.IsAny<Job>(),
+                It.IsAny<string>(),
+                It.IsAny<RecurringJobOptions>()),
+            Times.Never,
+            "should not create schedules for inactive users");
+    }
+
+    [Fact]
+    public async Task SyncAllUserSchedulesAsync_WithDisabledSummary_RemovesExistingSchedules()
+    {
+        // Arrange
+        var userId = await SeedTestUsers(enabledSummary: false, count: 1);
+
+        // Act
+        await _sut.SyncAllUserSchedulesAsync();
+
+        // Assert
+        _recurringJobManagerMock.Verify(
+            r => r.RemoveIfExists(It.Is<string>(id => id.Contains(userId.First().ToString()))),
+            Times.Once,
+            "should remove schedule for user with disabled summary");
+    }
+
+    [Fact]
+    public async Task SyncAllUserSchedulesAsync_WithNoUsers_CompletesWithoutError()
+    {
+        // Act
+        Func<Task> act = async () => await _sut.SyncAllUserSchedulesAsync();
+
+        // Assert
+        await act.Should().NotThrowAsync();
+    }
+
+    [Fact]
+    public async Task SyncAllUserSchedulesAsync_WithMixedUsers_HandlesCorrectly()
+    {
+        // Arrange
+        await SeedTestUsers(enabledSummary: true, count: 2);
+        await SeedTestUsers(enabledSummary: false, count: 1);
+        await SeedTestUsers(enabledSummary: true, count: 1, isActive: false);
+
+        // Act
+        await _sut.SyncAllUserSchedulesAsync();
+
+        // Assert
+        _recurringJobManagerMock.Verify(
+            r => r.AddOrUpdate(
+                It.IsAny<string>(),
+                It.IsAny<Job>(),
+                It.IsAny<string>(),
+                It.IsAny<RecurringJobOptions>()),
+            Times.Exactly(2),
+            "should create schedules only for active users with enabled summary");
+    }
+
+    #endregion
+
+    #region SyncUserScheduleAsync Tests
+
+    [Fact]
+    public async Task SyncUserScheduleAsync_WithValidUser_CreatesSchedule()
+    {
+        // Arrange
+        var userIds = await SeedTestUsers(enabledSummary: true, count: 1);
+        var userId = userIds.First();
+
+        // Act
+        await _sut.SyncUserScheduleAsync(userId);
+
+        // Assert
+        _recurringJobManagerMock.Verify(
+            r => r.AddOrUpdate<IDailyTodoJob>(
+                It.Is<string>(id => id == $"daily-todo-{userId}"),
+                It.IsAny<System.Linq.Expressions.Expression<Func<IDailyTodoJob, Task>>>(),
+                It.IsAny<string>(),
+                It.IsAny<RecurringJobOptions>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task SyncUserScheduleAsync_WithDisabledSummary_RemovesSchedule()
+    {
+        // Arrange
+        var userIds = await SeedTestUsers(enabledSummary: false, count: 1);
+        var userId = userIds.First();
+
+        // Act
+        await _sut.SyncUserScheduleAsync(userId);
+
+        // Assert
+        _recurringJobManagerMock.Verify(
+            r => r.RemoveIfExists($"daily-todo-{userId}"),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task SyncUserScheduleAsync_WithInactiveUser_RemovesSchedule()
+    {
+        // Arrange
+        var userIds = await SeedTestUsers(enabledSummary: true, count: 1, isActive: false);
+        var userId = userIds.First();
+
+        // Act
+        await _sut.SyncUserScheduleAsync(userId);
+
+        // Assert
+        _recurringJobManagerMock.Verify(
+            r => r.RemoveIfExists($"daily-todo-{userId}"),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task SyncUserScheduleAsync_WithNonExistentUser_RemovesSchedule()
+    {
+        // Arrange
+        var nonExistentUserId = Guid.NewGuid();
+
+        // Act
+        await _sut.SyncUserScheduleAsync(nonExistentUserId);
+
+        // Assert
+        _recurringJobManagerMock.Verify(
+            r => r.RemoveIfExists($"daily-todo-{nonExistentUserId}"),
+            Times.Once);
+    }
+
+    #endregion
+
+    #region RemoveUserScheduleAsync Tests
+
+    [Fact]
+    public async Task RemoveUserScheduleAsync_WithValidUserId_RemovesSchedule()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+
+        // Act
+        await _sut.RemoveUserScheduleAsync(userId);
+
+        // Assert
+        _recurringJobManagerMock.Verify(
+            r => r.RemoveIfExists($"daily-todo-{userId}"),
+            Times.Once);
+    }
+
+    #endregion
+
+    #region GetScheduledUsersAsync Tests
+
+    [Fact]
+    public async Task GetScheduledUsersAsync_WithEnabledUsers_ReturnsUserIds()
+    {
+        // Arrange
+        var userIds = await SeedTestUsers(enabledSummary: true, count: 3);
+
+        // Act
+        var result = await _sut.GetScheduledUsersAsync();
+
+        // Assert
+        result.Should().HaveCount(3);
+        result.Should().BeEquivalentTo(userIds);
+    }
+
+    [Fact]
+    public async Task GetScheduledUsersAsync_WithDisabledSummary_ExcludesUsers()
+    {
+        // Arrange
+        await SeedTestUsers(enabledSummary: true, count: 2);
+        await SeedTestUsers(enabledSummary: false, count: 1);
+
+        // Act
+        var result = await _sut.GetScheduledUsersAsync();
+
+        // Assert
+        result.Should().HaveCount(2, "should only include users with enabled summary");
+    }
+
+    [Fact]
+    public async Task GetScheduledUsersAsync_WithNoUsers_ReturnsEmptyList()
+    {
+        // Act
+        var result = await _sut.GetScheduledUsersAsync();
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetScheduledUsersAsync_WithInactiveUsers_ExcludesInactiveUsers()
+    {
+        // Arrange
+        await SeedTestUsers(enabledSummary: true, count: 2, isActive: true);
+        await SeedTestUsers(enabledSummary: true, count: 1, isActive: false);
+
+        // Act
+        var result = await _sut.GetScheduledUsersAsync();
+
+        // Assert
+        result.Should().HaveCount(2, "should only include active users");
+    }
+
+    #endregion
+
+    #region Helper Methods
+
+    private async Task<List<Guid>> SeedTestUsers(
+        bool enabledSummary,
+        int count,
+        bool isActive = true,
+        string time = "09:00")
+    {
+        var userIds = new List<Guid>();
+
+        for (int i = 0; i < count; i++)
+        {
+            var userId = Guid.NewGuid();
+            userIds.Add(userId);
+
+            var notificationPrefs = JsonDocument.Parse($$"""
+                {
+                    "summary": {
+                        "enabled": {{(enabledSummary ? "true" : "false")}},
+                        "time": "{{time}}"
+                    }
+                }
+                """);
+
+            var userPreference = new UserPreference
+            {
+                UserId = userId,
+                Preferences = JsonDocument.Parse("{}"),
+                NotificationPreferences = notificationPrefs,
+                Timezone = "America/New_York",
+                IsActive = isActive,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            };
+
+            await _context.UserPreferences.AddAsync(userPreference);
+        }
+
+        await _context.SaveChangesAsync();
+        return userIds;
+    }
+
+    #endregion
+}

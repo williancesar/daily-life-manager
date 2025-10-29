@@ -1,0 +1,58 @@
+# Build results
+bin/
+obj/
+/packages/
+riderModule.iml
+/_ReSharper.Caches/
+
+# User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Environment files - NEVER commit actual .env files
+.env
+.env.local
+.env.development
+.env.production
+.env.staging
+.env.test
+*.env
+
+# Docker volumes
+postgres_data/
+redis_data/
+
+# User secrets - NEVER commit user secrets
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/appsettings.Secrets.json
+**/appsettings.*.local.json
+secrets.json
+
+# Credentials files
+credentials.json
+token.json
+*-token.json
+*.credentials
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+logs/
+*.log

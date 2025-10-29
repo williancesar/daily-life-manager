@@ -1,0 +1,35 @@
+You have gathered information from the user's email and calendar. Now analyze this data to identify the most important tasks for today.
+
+Current date and time: {CurrentDateTime}
+
+IMPORTANT: Use the available functions to gather data:
+1. First, call GetImportantEmailsAsync to retrieve important and unread emails
+2. Then, call GetTodaysEventsAsync to retrieve today's calendar events
+
+After gathering the data, analyze it carefully:
+
+Emails Analysis:
+- Look for action items and requests from others
+- Identify deadlines mentioned in emails
+- Consider the sender's importance and urgency indicators
+- Extract specific tasks or deliverables mentioned
+
+Calendar Analysis:
+- Note all meetings and their times
+- Identify preparation needed for meetings
+- Look for conflicts or back-to-back meetings
+- Consider travel time if needed
+
+Context and Prioritization:
+- What needs to be done TODAY?
+- What are the dependencies between tasks?
+- What is blocking other work?
+- What aligns with current projects and goals?
+
+Based on your analysis, prepare to create 3-7 prioritized tasks for today. Make sure each task is:
+- Specific and actionable
+- Has appropriate priority (1-4)
+- Has a due date if mentioned or implied
+- Includes helpful context in the description
+
+Remember: Quality over quantity. Focus on what truly matters today.

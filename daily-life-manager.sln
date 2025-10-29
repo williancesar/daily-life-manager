@@ -1,0 +1,57 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# 
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{2777BAE1-F9EA-48A0-8855-5FF6E4E13249}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DailyLifeManager.Core", "src\DailyLifeManager.Core\DailyLifeManager.Core.csproj", "{29C30BFD-A729-4631-AA00-F0768EF13CAC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DailyLifeManager.Infrastructure", "src\DailyLifeManager.Infrastructure\DailyLifeManager.Infrastructure.csproj", "{19B850F6-A5C9-4D20-842B-10A91DA952B8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DailyLifeManager.Agent", "src\DailyLifeManager.Agent\DailyLifeManager.Agent.csproj", "{AA5B0489-68BE-4B26-BE0A-A1A24434D4E0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DailyLifeManager.Api", "src\DailyLifeManager.Api\DailyLifeManager.Api.csproj", "{23419EFC-85EA-4BF8-BA25-D00DC4CA3681}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DailyLifeManager.Scheduler", "src\DailyLifeManager.Scheduler\DailyLifeManager.Scheduler.csproj", "{C75F9367-0002-43E7-BFAA-04A859D994D5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DailyLifeManager.Shared", "src\DailyLifeManager.Shared\DailyLifeManager.Shared.csproj", "{BFE02E92-17AD-4047-880A-DD72A68B068F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{29C30BFD-A729-4631-AA00-F0768EF13CAC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{29C30BFD-A729-4631-AA00-F0768EF13CAC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{29C30BFD-A729-4631-AA00-F0768EF13CAC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{29C30BFD-A729-4631-AA00-F0768EF13CAC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{19B850F6-A5C9-4D20-842B-10A91DA952B8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{19B850F6-A5C9-4D20-842B-10A91DA952B8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{19B850F6-A5C9-4D20-842B-10A91DA952B8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{19B850F6-A5C9-4D20-842B-10A91DA952B8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AA5B0489-68BE-4B26-BE0A-A1A24434D4E0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AA5B0489-68BE-4B26-BE0A-A1A24434D4E0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AA5B0489-68BE-4B26-BE0A-A1A24434D4E0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AA5B0489-68BE-4B26-BE0A-A1A24434D4E0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{23419EFC-85EA-4BF8-BA25-D00DC4CA3681}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{23419EFC-85EA-4BF8-BA25-D00DC4CA3681}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{23419EFC-85EA-4BF8-BA25-D00DC4CA3681}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{23419EFC-85EA-4BF8-BA25-D00DC4CA3681}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C75F9367-0002-43E7-BFAA-04A859D994D5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C75F9367-0002-43E7-BFAA-04A859D994D5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C75F9367-0002-43E7-BFAA-04A859D994D5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C75F9367-0002-43E7-BFAA-04A859D994D5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BFE02E92-17AD-4047-880A-DD72A68B068F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BFE02E92-17AD-4047-880A-DD72A68B068F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BFE02E92-17AD-4047-880A-DD72A68B068F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BFE02E92-17AD-4047-880A-DD72A68B068F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{29C30BFD-A729-4631-AA00-F0768EF13CAC} = {2777BAE1-F9EA-48A0-8855-5FF6E4E13249}
+		{19B850F6-A5C9-4D20-842B-10A91DA952B8} = {2777BAE1-F9EA-48A0-8855-5FF6E4E13249}
+		{AA5B0489-68BE-4B26-BE0A-A1A24434D4E0} = {2777BAE1-F9EA-48A0-8855-5FF6E4E13249}
+		{23419EFC-85EA-4BF8-BA25-D00DC4CA3681} = {2777BAE1-F9EA-48A0-8855-5FF6E4E13249}
+		{C75F9367-0002-43E7-BFAA-04A859D994D5} = {2777BAE1-F9EA-48A0-8855-5FF6E4E13249}
+		{BFE02E92-17AD-4047-880A-DD72A68B068F} = {2777BAE1-F9EA-48A0-8855-5FF6E4E13249}
+	EndGlobalSection
+EndGlobal
